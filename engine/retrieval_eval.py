@@ -23,10 +23,29 @@ class RetrievalEvaluator:
                 return 1.0 / (i + 1)
         return 0.0
 
-    async def evaluate_batch(self, dataset: List[Dict]) -> Dict:
+    async def score(self, test_case: Dict, response: Dict) -> Dict:
         """
-        Chạy eval cho toàn bộ bộ dữ liệu.
-        Dataset cần có trường 'expected_retrieval_ids' và Agent trả về 'retrieved_ids'.
+        Đánh giá chất lượng Retrieval.
+        Lấy expected_retrieval_ids từ test_case.
+        Lấy retrieved_ids từ response của Agent.
         """
-        # Placeholder logic
-        return {"avg_hit_rate": 0.85, "avg_mrr": 0.72}
+        expected_ids = test_case.get("expected_retrieval_ids", [])
+        retrieved_ids = response.get("retrieved_ids", [])
+
+        # Nếu case không có expected_ids (out of context), agent không nên retrieve gì.
+        # Nếu agent retrieve được gì đó -> fail. Nếu agent không retrieve -> pass (hit = 1, mrr = 1)
+        if not expected_ids:
+            if not retrieved_ids:
+                return {"retrieval": {"hit_rate": 1.0, "mrr": 1.0}}
+            else:
+                return {"retrieval": {"hit_rate": 0.0, "mrr": 0.0}}
+
+        hit_rate = self.calculate_hit_rate(expected_ids, retrieved_ids, top_k=3)
+        mrr = self.calculate_mrr(expected_ids, retrieved_ids)
+
+        return {
+            "retrieval": {
+                "hit_rate": hit_rate,
+                "mrr": mrr
+            }
+        }

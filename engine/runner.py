@@ -32,7 +32,8 @@ class BenchmarkRunner:
             "latency": latency,
             "ragas": ragas_scores,
             "judge": judge_result,
-            "status": "fail" if judge_result["final_score"] < 3 else "pass"
+            "status": "fail" if judge_result["final_score"] < 3 else "pass",
+            "metadata": response.get("metadata", {})
         }
 
     async def run_all(self, dataset: List[Dict], batch_size: int = 5) -> List[Dict]:
